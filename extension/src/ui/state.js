@@ -48,7 +48,9 @@ export function certificateActionView(certificate, host) {
     return {
       kind: "external",
       label: "Trusted externally",
-      description: "ScopeNest did not install this certificate and cannot remove its Windows trust. You may remove it from the ScopeNest library.",
+      description: host?.platform === "linux"
+        ? "ScopeNest did not install this certificate and cannot remove its shared NSS trust. You may remove it from the ScopeNest library."
+        : "ScopeNest did not install this certificate and cannot remove its Windows trust. You may remove it from the ScopeNest library.",
       disabled: true,
     };
   }
@@ -56,9 +58,9 @@ export function certificateActionView(certificate, host) {
   return { kind: "install", label: "Install Trust", disabled: false };
 }
 
-export function certificateDeletionMessage(result) {
+export function certificateDeletionMessage(result, platform) {
   return result?.windowsTrustUnchanged === true
-    ? "Certificate removed from ScopeNest. Windows trust was unchanged."
+    ? (platform === "linux" ? "Certificate removed from ScopeNest. Shared NSS trust was unchanged." : "Certificate removed from ScopeNest. Windows trust was unchanged.")
     : "Certificate deleted.";
 }
 

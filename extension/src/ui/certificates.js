@@ -62,6 +62,7 @@ export function initCertificates(state, refreshApp) {
       }));
     } else if (actionView.kind === "install") {
       actions.append(button("Install Trust", "button primary", async () => {
+        if (state.host?.platform === "linux" && !window.confirm(`Trust CA ${cert.displayName} (${cert.sha256Fingerprint}) in the shared Linux Chromium NSS database? This can affect ordinary browser profiles as well as ScopeNest containers. Only approve a CA you control and have verified.`)) return;
         try { await request("install_certificate_trust", { id: cert.id }); toast("Certificate installed."); await refreshApp(); }
         catch (error) { toast(error.message, true); }
       }));
@@ -75,7 +76,7 @@ export function initCertificates(state, refreshApp) {
     menu.append(button("Delete", "delete", () => confirmDelete("Delete certificate?", `This removes ${cert.displayName} from ScopeNest.`, async () => {
       try {
         const result = await request("delete_certificate", { id: cert.id });
-        toast(certificateDeletionMessage(result));
+        toast(certificateDeletionMessage(result, state.host?.platform));
         await refreshApp();
       }
       catch (error) { toast(error.message, true); }
