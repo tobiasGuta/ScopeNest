@@ -420,6 +420,7 @@ func (h *Host) status() (any, error) {
 	}
 	if h.certManager != nil && h.certManager.Trust.Supported() {
 		caps["trustInstallation"] = true
+		caps["manualTrustAcknowledgment"] = false
 	}
 	savedCount, temporaryCount, runningCount, pendingCleanupCount := 0, 0, 0, 0
 	for _, container := range db.Containers {

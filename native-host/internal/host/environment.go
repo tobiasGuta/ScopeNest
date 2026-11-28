@@ -167,9 +167,12 @@ func (h *Host) certificateReadiness(db *model.Database, ids []string) ([]certifi
 		}
 		switch {
 		case h.certManager.Trust.Supported():
+			if h.platform == "linux" && (h.now().Before(certificate.NotBefore) || h.now().After(certificate.NotAfter)) {
+				return nil, fail("CERTIFICATE_NOT_READY", "required CA certificate is not currently valid")
+			}
 			verified, err := h.certManager.Trust.Verify(der, certificate.SHA256Fingerprint)
 			if err != nil {
-				return nil, fail("CERTIFICATE_TRUST_VERIFICATION_FAILED", "certificate trust could not be verified")
+				return nil, fail("CERTIFICATE_TRUST_VERIFICATION_FAILED", "certificate trust could not be verified: %v", err)
 			}
 			if !verified || !certificate.Trusted || certificate.TrustState != model.CertificateTrustTrusted {
 				return nil, fail("CERTIFICATE_NOT_READY", "required certificate is not trusted")
