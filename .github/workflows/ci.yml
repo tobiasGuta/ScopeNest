@@ -51,6 +51,9 @@ jobs:
             $allErrors += $parseErrors
           }
           if ($allErrors.Count -gt 0) { throw ($allErrors.Message -join [Environment]::NewLine) }
+      - if: runner.os == 'Linux'
+        name: Install NSS tools for certificate lifecycle tests
+        run: sudo apt-get update && sudo apt-get install -y libnss3-tools
       - run: go vet ./...
       - run: go test -count=1 ./...
       - if: runner.os == 'Linux'

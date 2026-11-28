@@ -121,6 +121,8 @@ func (h *Host) installCertificateTrust(id string) (model.Certificate, error) {
 			}
 			target = *certificate
 			certificate.TrustState = model.CertificateTrustInstalling
+			certificate.ManualTrustAcknowledgment = nil
+			certificate.TrustScope = h.certManager.Trust.Scope()
 			certificate.TrustOperationID = token
 			certificate.TrustOperationFingerprint = certificate.SHA256Fingerprint
 			certificate.TrustOperationWasTrusted = wasTrusted
@@ -153,6 +155,7 @@ func (h *Host) installCertificateTrust(id string) (model.Certificate, error) {
 			if db.Certificates[i].ID == id && db.Certificates[i].TrustOperationID == token {
 				db.Certificates[i].Trusted = true
 				db.Certificates[i].TrustState = model.CertificateTrustTrusted
+				db.Certificates[i].TrustScope = h.certManager.Trust.Scope()
 				db.Certificates[i].ManualTrustAcknowledgment = nil
 				db.Certificates[i].InstalledByScopeNest = target.InstalledByScopeNest || !alreadyTrusted
 				db.Certificates[i].TrustOperationID = ""

@@ -65,3 +65,11 @@ test("reports when library deletion leaves external Windows trust unchanged", ()
 test("exposes dialog close reset state for DOM binding tests", () => {
   assert.deepEqual(dialogClosedState(), { errorHidden: true, formReset: true, returnFocus: true });
 });
+
+
+test("offers native Linux install for a legacy manual acknowledgment", () => {
+  const host = { platform: "linux", capabilities: { trustInstallation: true, manualTrustAcknowledgment: false } };
+  assert.equal(certificateActionView({ trustState: "manual_trust_acknowledged_unverified" }, host).kind, "install");
+  assert.match(certificateActionView({ trustState: "trusted", installedByScopeNest: false }, host).description, /shared NSS trust/);
+  assert.match(certificateDeletionMessage({ windowsTrustUnchanged: true }, "linux"), /Shared NSS trust/);
+});

@@ -2359,3 +2359,32 @@ func TestRemoveCertificateTrustReReadsAndReFingerprintsManagedDER(t *testing.T) 
 		t.Fatal("tampered DER reached trust store removal")
 	}
 }
+
+func TestLinuxLegacyManualAcknowledgmentMigratesToVerifiedTrust(t *testing.T) {
+	st, err := store.New(t.TempDir())
+	if err != nil { t.Fatal(err) }
+	trust := &ownershipTrustStore{}
+	h, cert := importHostTestCertificate(t, st, trust)
+	h.platform = "linux"
+	if err := st.Update(func(db *model.Database) error {
+		c := &db.Certificates[0]
+		c.TrustState = model.CertificateTrustManualAcknowledgedUnverified
+		c.ManualTrustAcknowledgment = &model.ManualTrustAcknowledgment{CertificateID: c.ID, SHA256Fingerprint: c.SHA256Fingerprint, Platform: "linux", AcknowledgedAt: time.Now()}
+		return nil
+	}); err != nil { t.Fatal(err) }
+	db, err := st.Load()
+	if err != nil { t.Fatal(err) }
+	if _, err := h.certificateReadiness(&db, []string{cert.ID}); ErrorCode(err) != "CERTIFICATE_NOT_READY" {
+		t.Fatalf("legacy acknowledgment bypassed trust: %v", err)
+	}
+	result, err := h.installCertificateTrust(cert.ID)
+	if err != nil { t.Fatal(err) }
+	if !result.Trusted || !result.InstalledByScopeNest || result.ManualTrustAcknowledgment != nil {
+		t.Fatalf("invalid migration: %#v", result)
+	}
+	db, err = st.Load()
+	if err != nil { t.Fatal(err) }
+	if _, err := h.certificateReadiness(&db, []string{cert.ID}); err != nil { t.Fatal(err) }
+	response := h.Handle(request(t, "acknowledge_manual_certificate_trust", acknowledgeManualTrustInput{ID: cert.ID, SHA256Fingerprint: cert.SHA256Fingerprint, Platform: "linux"}))
+	if response.Success { t.Fatal("manual acknowledgment overwrote managed trust") }
+}
